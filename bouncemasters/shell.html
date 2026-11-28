@@ -56,6 +56,33 @@
     if (!e.data || e.data.type !== 'amy-save') return;
     snapshot();
   });
+  // Intercept localStorage directly: the game's portal-storage wrapper may
+  // bypass SDK.data entirely. Always serve the newest real save for the save
+  // key, and only ever grow the backup so a fresh-boot state cannot erase it.
+  (function () {
+    var MARK = '{FAMOBI_GAMEID}:savegame';
+    var og = localStorage.getItem.bind(localStorage);
+    var os = localStorage.setItem.bind(localStorage);
+    localStorage.getItem = function (k) {
+      try {
+        if (k && String(k).indexOf(MARK) !== -1) {
+          var best = og(BACK_KEY);
+          if (best) return best;
+        }
+      } catch (e) {}
+      return og(k);
+    };
+    localStorage.setItem = function (k, v) {
+      try {
+        if (k && String(k).indexOf(MARK) !== -1) {
+          var val = String(v);
+          var best = og(BACK_KEY) || '';
+          if (val.length >= best.length) os(BACK_KEY, val);
+        }
+      } catch (e) {}
+      return os(k, v);
+    };
+  })();
   window.__amyFastStorage = true;
 })();
 </script>
