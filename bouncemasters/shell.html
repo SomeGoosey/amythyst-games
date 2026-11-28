@@ -24,15 +24,17 @@
       var cg = window.CrazyGames;
       if (cg) {
         var sdk = cg.SDK || cg.sdk;
-        if (sdk && sdk.data) { patch(sdk.data); return true; }
+        if (sdk && sdk.data) { patch(sdk.data); }
       }
       var gi = window.GameInterface;
-      if (gi && gi.data) { patch(gi.data); return true; }
+      if (gi && gi.data) { patch(gi.data); }
     } catch (e) {}
     return false;
   }
   var tries = 0;
-  var fast = setInterval(function () { if (tryPatch() || ++tries > 2000) clearInterval(fast); }, 5);
+  // The SDK replaces its data object during boot — keep patching every new
+  // one for the first 20 seconds instead of stopping at the first stub.
+  var fast = setInterval(function () { tryPatch(); if (++tries > 4000) clearInterval(fast); }, 5);
   tryPatch();
   window.__amyFastStorage = true;
 })();
