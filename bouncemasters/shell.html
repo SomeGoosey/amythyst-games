@@ -6,10 +6,11 @@
 /* Amythyst: install persistent SDK storage BEFORE any game script runs. */
 (function () {
   var PFX = 'bouncemasters:';
+  window.__amyReads = [];
   function patch(data) {
     if (!data || data.__amyPersistent) return;
     data.__amyPersistent = true;
-    data.getItem = async function (n) { try { return localStorage.getItem(PFX + n); } catch (e) { return null; } };
+    data.getItem = async function (n) { var v = null; try { v = localStorage.getItem(PFX + n); } catch (e) {} window.__amyReads.push([String(n), v ? v.length : 0]); return v; };
     data.setItem = async function (n, v) { try { localStorage.setItem(PFX + n, String(v)); } catch (e) {} };
     data.removeItem = async function (n) { try { localStorage.removeItem(PFX + n); } catch (e) {} };
     data.clear = async function () {
