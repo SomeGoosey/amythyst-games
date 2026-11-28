@@ -73,6 +73,7 @@
       return og(k);
     };
     localStorage.setItem = function (k, v) {
+      try { window.__amyWrites.push([String(k), String(v).slice(0, 100)]); } catch (e) {}
       try {
         if (k && String(k).indexOf(MARK) !== -1) {
           var val = String(v);
@@ -83,6 +84,7 @@
       return os(k, v);
     };
   })();
+  window.__amyWrites = [];
   window.__amyFastStorage = true;
 })();
 </script>
