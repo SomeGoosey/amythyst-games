@@ -3,6 +3,40 @@
 <head>
 <base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.27/bouncemasters/">
 <script>
+/* Amythyst: install persistent SDK storage BEFORE any game script runs. */
+(function () {
+  var PFX = 'bouncemasters:';
+  function patch(data) {
+    if (!data || data.__amyPersistent) return;
+    data.__amyPersistent = true;
+    data.getItem = async function (n) { try { return localStorage.getItem(PFX + n); } catch (e) { return null; } };
+    data.setItem = async function (n, v) { try { localStorage.setItem(PFX + n, String(v)); } catch (e) {} };
+    data.removeItem = async function (n) { try { localStorage.removeItem(PFX + n); } catch (e) {} };
+    data.clear = async function () {
+      try { for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i); if (k && k.indexOf(PFX) === 0) localStorage.removeItem(k);
+      } } catch (e) {}
+    };
+  }
+  function tryPatch() {
+    try {
+      var cg = window.CrazyGames;
+      if (cg) {
+        var sdk = cg.SDK || cg.sdk;
+        if (sdk && sdk.data) { patch(sdk.data); return true; }
+      }
+      var gi = window.GameInterface;
+      if (gi && gi.data) { patch(gi.data); return true; }
+    } catch (e) {}
+    return false;
+  }
+  var tries = 0;
+  var fast = setInterval(function () { if (tryPatch() || ++tries > 2000) clearInterval(fast); }, 5);
+  tryPatch();
+  window.__amyFastStorage = true;
+})();
+</script>
+<script>
 /* Amythyst: rewarded ads + persistent saves for the official CrazyGames mock SDK. */
 (function () {
   window.__amyRewardAd = function () {
@@ -73,12 +107,6 @@
       };
     }
     clearInterval(timer);
-    // The launcher signals before tearing down this iframe. Fire the game's
-    // own beforeunload save handler so progress is flushed to localStorage.
-    window.addEventListener("message", function (e) {
-      if (!e.data || e.data.type !== "amy-save") return;
-      try { window.dispatchEvent(new Event("beforeunload")); } catch (err) {}
-    });
   }, 100);
 })();</script>
 <script>
