@@ -36,6 +36,26 @@
   // one for the first 20 seconds instead of stopping at the first stub.
   var fast = setInterval(function () { tryPatch(); if (++tries > 4000) clearInterval(fast); }, 5);
   tryPatch();
+  // Guarantee persistence: snapshot the real save and restore it at boot,
+  // regardless of which storage wrapper the game uses internally.
+  var SAVE_KEY = PFX + '{FAMOBI_GAMEID}:savegame';
+  var BACK_KEY = PFX + '__lastsave';
+  function snapshot() {
+    try {
+      var cur = localStorage.getItem(SAVE_KEY);
+      if (cur) localStorage.setItem(BACK_KEY, cur);
+    } catch (e) {}
+  }
+  try {
+    var backup = localStorage.getItem(BACK_KEY);
+    var current = localStorage.getItem(SAVE_KEY);
+    if (backup && (!current || backup.length > current.length)) localStorage.setItem(SAVE_KEY, backup);
+  } catch (e) {}
+  setInterval(snapshot, 1500);
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'amy-save') return;
+    snapshot();
+  });
   window.__amyFastStorage = true;
 })();
 </script>
