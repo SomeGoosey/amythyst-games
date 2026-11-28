@@ -255,7 +255,7 @@ window.__CR_URLS = {};
 </head>
 <body class="template">
 <div class="template-wrap clear">
-  <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" style="width:100vw;height:100.1vh"></canvas>
+  <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" style="display:block;width:100vw;height:100vh;max-width:100vw;max-height:100vh;object-fit:contain"></canvas>
 </div>
 <script>
 var Module = {
@@ -290,6 +290,23 @@ function CompatibilityCheck(){hasWebGL?mobile?confirm("Please note that Unity We
     if (typeof Module.setCanvasSize === 'function') { clearInterval(timer); fit(); setInterval(fit, 500); }
     else if (++tries > 300) clearInterval(timer);
   }, 100);
+})();
+</script>
+<script>
+/* Keep the Unity canvas filling the viewport in normal and fullscreen mode. */
+(function () {
+  var c = document.getElementById('canvas');
+  if (!c) return;
+  function fit() {
+    c.style.width = '100vw'; c.style.height = '100vh';
+    c.style.maxWidth = '100vw'; c.style.maxHeight = '100vh';
+    c.style.left = '0'; c.style.top = '0'; c.style.transform = 'none';
+  }
+  new MutationObserver(fit).observe(c, { attributes: true, attributeFilter: ['style', 'width', 'height'] });
+  window.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', fit);
+  setInterval(fit, 1000);
+  fit();
 })();
 </script>
 </body>
