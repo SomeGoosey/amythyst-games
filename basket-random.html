@@ -45,7 +45,6 @@ html, body, canvas {
 
 </style>
 <script>
-window.__BASKET_BOOT = true;
 const cancelFrame=window.cancelAnimationFrame.bind(window);
 window.cancelAnimationFrame=function(value){return typeof value==="function"?window.requestAnimationFrame(value):cancelFrame(value);};
 window.addEventListener("keydown",function(e){if([32,37,38,39,40].includes(e.keyCode))e.preventDefault();},false);
@@ -78,7 +77,6 @@ window.addEventListener("keydown",function(e){if([32,37,38,39,40].includes(e.key
   window.__BASKET_MAPURL = mapUrl;
   window.fetch = function (input, init) {
     var url = (typeof input === 'string' ? input : ((input && input.url) || ''));
-    if (init && init.method && init.method.toUpperCase() === 'GET') {}
     var mapped = mapUrl(url);
     if (mapped !== url) return realFetch(mapped, init);
     return realFetch ? realFetch(input, init) : Promise.reject(new Error('fetch unavailable'));
@@ -94,10 +92,6 @@ window.addEventListener("keydown",function(e){if([32,37,38,39,40].includes(e.key
   var RealWorker = window.Worker;
   window.Worker = function (url, options) {
     var mapped = mapUrl(url);
-    if (mapped === url && /^https?:/.test(String(url))) {
-      var stubUrl = mapUrl(String(url).replace('dispatchworker.js','jobworker.js').replace('jobworker.js','dispatchworker.js'));
-      mapped = stubUrl !== url ? stubUrl : 'data:text/javascript,/* offline stub */';
-    }
     if (mapped === url && /^https?:/.test(String(url))) {
       console.warn('[Basket Random] remote worker blocked:', url);
     }
