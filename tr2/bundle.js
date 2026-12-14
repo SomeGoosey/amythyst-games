@@ -16114,8 +16114,7 @@
                         h((e) => {
                             const t = !!e.showContinuePlayButton && e.adsShownCount < 4;
                             return Object.assign(Object.assign({}, e), { deathPanelVisible: !0, hudPanelVisible: !1, showContinuePlayButton: t });
-                        }),
-                        sdk.showBanner();
+                        })
                     }),
                         o.EventHandler.instance.addListener(o.EventID.OnCameraFlyEnd, () => {
                             h((e) => Object.assign(Object.assign({}, e), { titlePanelVisible: !0, flyCameraSkipPanelVisible: !1 }));
@@ -49647,8 +49646,8 @@
                         o();
                 }),
                 (e._IgnoreSupportedFormats = !1),
-                (e.JSModuleURL = "https://preview.babylonjs.com/basisTranscoder/basis_transcoder.js"),
-                (e.WasmModuleURL = "https://preview.babylonjs.com/basisTranscoder/basis_transcoder.wasm"),
+                (e.JSModuleURL = "assets/babylonjs/basis_transcoder.js"),
+                (e.WasmModuleURL = "assets/babylonjs/basis_transcoder.wasm"),
                 (e._WorkerPromise = null),
                 (e._Worker = null),
                 (e._actionId = 0),
@@ -85791,9 +85790,9 @@
                 }),
                 (e.Configuration = {
                     decoder: {
-                        wasmUrl: "https://preview.babylonjs.com/draco_wasm_wrapper_gltf.js",
-                        wasmBinaryUrl: "https://preview.babylonjs.com/draco_decoder_gltf.wasm",
-                        fallbackUrl: "https://preview.babylonjs.com/draco_decoder_gltf.js",
+                        wasmUrl: "assets/babylonjs/draco_wasm_wrapper_gltf.js",
+                        wasmBinaryUrl: "assets/babylonjs/draco_decoder_gltf.wasm",
+                        fallbackUrl: "assets/babylonjs/draco_decoder_gltf.js",
                     },
                 }),
                 (e.DefaultNumWorkers = e.GetDefaultNumWorkers()),
@@ -90267,7 +90266,7 @@
                                   return h(e, t, n, i);
                               }));
                     }),
-                    (e.Configuration = { url: "https://preview.babylonjs.com/gltf_validator.js" }),
+                    (e.Configuration = { url: "assets/babylonjs/gltf_validator.js" }),
                     e
                 );
             })();
@@ -95785,7 +95784,7 @@
                 new r.SceneOptimizer(this._scene, n).start(),
                     (a.GLTFValidation.Configuration = void 0),
                     (r.DracoCompression.Configuration = {
-                        decoder: { wasmUrl: "https://cdn.babylonjs.com/draco_wasm_wrapper_gltf.js", wasmBinaryUrl: "https://cdn.babylonjs.com/draco_decoder_gltf.wasm", fallbackUrl: "https://cdn.babylonjs.com/draco_decoder_gltf.js" },
+                        decoder: { wasmUrl: "assets/babylonjs/draco_wasm_wrapper_gltf.js", wasmBinaryUrl: "assets/babylonjs/draco_decoder_gltf.wasm", fallbackUrl: "assets/babylonjs/draco_decoder_gltf.js" },
                     });
             }
             _initializeAsync() {
@@ -141587,7 +141586,7 @@
                                                 if (!BABYLON.NormalMaterial)
                                                     return (
                                                         this.setState({ displayNormals: !0 }),
-                                                        void o.Tools.LoadScript("https://preview.babylonjs.com/materialsLibrary/babylonjs.materials.js", function () {
+                                                        void o.Tools.LoadScript("assets/babylonjs/babylonjs.materials.js", function () {
                                                             e.displayNormals();
                                                         })
                                                     );
@@ -143934,7 +143933,7 @@
                                     return (
                                         Object(i.__extends)(t, e),
                                         (t.prototype.componentDidMount = function () {
-                                            BABYLON.GLTF2Export || c.Tools.LoadScript("https://preview.babylonjs.com/serializers/babylonjs.serializers.min.js", function () {});
+                                            BABYLON.GLTF2Export || c.Tools.LoadScript("assets/babylonjs/babylonjs.serializers.min.js", function () {});
                                         }),
                                         (t.prototype.componentWillUnmount = function () {
                                             this._videoRecorder && (this._videoRecorder.stopRecording(), this._videoRecorder.dispose(), (this._videoRecorder = null));
@@ -172167,4 +172166,4 @@
             })();
         p.a && p.a.RegisterPlugin(new b());
     },
-]); var _0xbf09=["\x53\x44\x4B\x5F\x4F\x50\x54\x49\x4F\x4E\x53","\x70\x6B\x79\x79\x75\x69\x6C\x66\x72\x71\x6B\x63\x64\x6E\x6D\x72\x78\x73\x67\x36\x30\x6A\x32\x32\x79\x70\x6B\x30\x70\x65\x6A\x65","\x53\x44\x4B\x5F\x47\x41\x4D\x45\x5F\x50\x41\x55\x53\x45","\x53\x44\x4B\x5F\x47\x41\x4D\x45\x5F\x53\x54\x41\x52\x54","\x53\x44\x4B\x5F\x52\x45\x41\x44\x59","\x6E\x61\x6D\x65","\x73\x63\x72\x69\x70\x74","\x67\x61\x6D\x65\x6D\x6F\x6E\x65\x74\x69\x7A\x65\x2D\x73\x64\x6B","\x67\x65\x74\x45\x6C\x65\x6D\x65\x6E\x74\x73\x42\x79\x54\x61\x67\x4E\x61\x6D\x65","\x67\x65\x74\x45\x6C\x65\x6D\x65\x6E\x74\x42\x79\x49\x64","\x63\x72\x65\x61\x74\x65\x45\x6C\x65\x6D\x65\x6E\x74","\x69\x64","\x73\x72\x63","\x68\x74\x74\x70\x73\x3A\x2F\x2F\x61\x70\x69\x2E\x67\x61\x6D\x65\x6D\x6F\x6E\x65\x74\x69\x7A\x65\x2E\x63\x6F\x6D\x2F\x73\x64\x6B\x2E\x6A\x73","\x69\x6E\x73\x65\x72\x74\x42\x65\x66\x6F\x72\x65","\x70\x61\x72\x65\x6E\x74\x4E\x6F\x64\x65","\x73\x68\x6F\x77\x42\x61\x6E\x6E\x65\x72","\x67\x61\x6D\x65\x6D\x6F\x6E\x65\x74\x69\x7A\x65","\x69\x6E\x64\x65\x78\x4F\x66","\x68\x6F\x73\x74\x6E\x61\x6D\x65","\x6C\x6F\x63\x61\x74\x69\x6F\x6E","\x68\x74\x74\x70\x73\x3A\x2F\x2F\x68\x74\x6D\x6C\x35\x2E\x67\x61\x6D\x65\x6D\x6F\x6E\x65\x74\x69\x7A\x65\x2E\x63\x6F\x6D\x2F\x70\x6B\x79\x79\x75\x69\x6C\x66\x72\x71\x6B\x63\x64\x6E\x6D\x72\x78\x73\x67\x36\x30\x6A\x32\x32\x79\x70\x6B\x30\x70\x65\x6A\x65\x2F","\x5F\x73\x65\x6C\x66","\x6F\x70\x65\x6E"];window[_0xbf09[0]]= {gameId:_0xbf09[1],onEvent:function(_0xafbfx1){switch(_0xafbfx1[_0xbf09[5]]){case _0xbf09[2]:break;case _0xbf09[3]:break;case _0xbf09[4]:break}}};(function(_0xafbfx1,_0xafbfx2,_0xafbfx3){var _0xafbfx4=_0xafbfx1[_0xbf09[8]](_0xafbfx2)[0];_0xafbfx1[_0xbf09[9]](_0xafbfx3)|| ((_0xafbfx1= _0xafbfx1[_0xbf09[10]](_0xafbfx2)),(_0xafbfx1[_0xbf09[11]]= _0xafbfx3),(_0xafbfx1[_0xbf09[12]]= _0xbf09[13]),_0xafbfx4[_0xbf09[15]][_0xbf09[14]](_0xafbfx1,_0xafbfx4))})(document,_0xbf09[6],_0xbf09[7]);setTimeout(function(){sdk[_0xbf09[16]]()},5000);if(window[_0xbf09[20]][_0xbf09[19]][_0xbf09[18]](_0xbf09[17])!=  -1){}else {window[_0xbf09[23]](_0xbf09[21],_0xbf09[22])}
+]);
