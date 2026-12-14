@@ -1864,7 +1864,7 @@ function createUnityInstance(t, n, l) {
   };
   b = "RequestStore";
   p = "WebAssembly";
-  g = window.indexedDB || window.mozIndexedDB || window.webkitIndexedDB || window.msIndexedDB;
+  try { g = window.indexedDB || window.mozIndexedDB || window.webkitIndexedDB || window.msIndexedDB; } catch (e) { g = undefined; } function safeCachesAvailable() { try { return typeof window.caches !== "undefined"; } catch (e) { return false; } }
   w = null;
   C.getInstance = function () {
     return w = w || new C();
@@ -1938,7 +1938,7 @@ function createUnityInstance(t, n, l) {
     var o = this;
     if (g === undefined) {
       return Promise.reject(new Error("Could not connect to cache: IndexedDB is not supported."));
-    } else if (window.caches === undefined) {
+    } else if (!safeCachesAvailable()) {
       return Promise.reject(new Error("Could not connect to cache: Cache API is not supported."));
     } else {
       return new Promise(function (t, n) {
