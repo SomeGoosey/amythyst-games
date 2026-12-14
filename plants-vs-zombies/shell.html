@@ -26,10 +26,10 @@
 	};
 })();
 </script>
-<!-- Assets live in this repo under the pinned v1.0.162 tag so jsDelivr serves
+<!-- Assets live in this repo under the pinned v1.0.163 tag so jsDelivr serves
      them as immutable (1-year cache). All relative URLs below resolve here,
      which also works when the launcher injects this shell via srcdoc. -->
-<base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.162/plants-vs-zombies/" />
+<base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.163/plants-vs-zombies/" />
 <style>
 #loading-text {
   font-weight: bold;
@@ -89,8 +89,8 @@
 <script>
 (function () {
   "use strict";
-  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.162/plants-vs-zombies/";
-  var CACHE_NAME = "pvz-v1.0.162";
+  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.163/plants-vs-zombies/";
+  var CACHE_NAME = "pvz-v1.0.163";
   // Must match the launcher's GAME_ASSETS key exactly ("Plants vs. Zombies"):
   // v1.0.161 used the slug "plants-vs-zombies", which made the launcher drop
   // exit flushes and made this shell discard the launcher's restore replies,
@@ -200,7 +200,10 @@
   }
 
   var SKIP_DIRS = { "/dev": 1, "/proc": 1, "/sys": 1, "/tmp": 1 };
-  var SKIP_PATHS = { "/main.pak": 1, "/properties": 1 };
+  // /saves/cache32 holds ~350 compiled reanim/particle cache files the game
+  // regenerates on boot; snapshotting them bloated every save sync to MBs.
+  // Real progress lives in /saves/userdata + /saves/registry.regemu.
+  var SKIP_PATHS = { "/main.pak": 1, "/properties": 1, "/saves/cache32": 1 };
   function collectSaveFiles() {
     var out = {};
     var total = 0;
