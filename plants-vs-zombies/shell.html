@@ -1,0 +1,432 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plants vs. Zombies</title>
+<script>
+/* Amythyst reward gate: wait for the player's 10s countdown before granting rewards. */
+(function () {
+	window.__amyRewardAd = function () {
+		return new Promise(function (resolve) {
+			try {
+				if (window.parent === window) { resolve(); return; }
+				var id = "ad" + Date.now() + Math.floor(Math.random() * 1e6);
+				function done(e) {
+					if (e.data && e.data.type === "amythyst-ad-done" && e.data.id === id) {
+						window.removeEventListener("message", done);
+						resolve();
+					}
+				}
+				window.addEventListener("message", done);
+				window.parent.postMessage({ type: "amythyst-ad-reward", id: id }, "*");
+				setTimeout(function () { window.removeEventListener("message", done); resolve(); }, 15000);
+			} catch (e) { resolve(); }
+		});
+	};
+})();
+</script>
+<!-- Assets live in this repo under the pinned v1.0.161 tag so jsDelivr serves
+     them as immutable (1-year cache). All relative URLs below resolve here,
+     which also works when the launcher injects this shell via srcdoc. -->
+<base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.161/plants-vs-zombies/" />
+<style>
+#loading-text {
+  font-weight: bold;
+  background: linear-gradient(
+    270deg,
+    #ff0000,
+    #ff7f00,
+    #ffff00,
+    #00ff00,
+    #0000ff,
+    #4b0082,
+    #8f00ff
+  );
+  background-size: 400% 400%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rainbow 3s ease infinite;
+}
+
+@keyframes rainbow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+</style>
+</head>
+<body>
+<div id="loading-text"
+    style="color: white; font-size: 48px; font-family: cursive; text-align: center; margin-top: 20px;"> LOADING...
+  </div>
+<canvas id="canvas" width="800" height="600" style="display:block; outline:0"></canvas>
+
+<textarea
+  id="pvz-soft-keyboard"
+  style="position:fixed; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none; font-size:16px"
+  autocapitalize="off"
+  autocomplete="off"
+  autocorrect="off"
+  enterkeyhint="done"
+  spellcheck="false"
+></textarea>
+
+<script>
+  let _res, _rej;
+  window.moduleReadyPromise = new Promise((r, e) => { _res = r; _rej = e; });
+
+  var Module = {
+    canvas: document.getElementById("canvas"),
+    noInitialRun: true,
+    onRuntimeInitialized: _res,
+    onAbort: e => _rej(e),
+    print: console.log,
+    printErr: console.warn,
+  };
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.161/plants-vs-zombies/";
+  var CACHE_NAME = "pvz-v1.0.161";
+  var SAVE_GAME_ID = "plants-vs-zombies";
+  var PAK_SIZES = [20866662, 20866662, 3697784];
+  var PAK_TOTAL = PAK_SIZES[0] + PAK_SIZES[1] + PAK_SIZES[2];
+  var PROP_FILES = [
+    "properties/Layout.xml",
+    "properties/partner.xml.sig",
+    "properties/default.xml",
+    "properties/partner.xml",
+    "properties/partner_logo.jpg",
+  ];
+
+  var loadingText = document.querySelector("#loading-text");
+  var loadedBytes = 0;
+  var lastPaint = 0;
+  function paintProgress(force) {
+    var now = Date.now();
+    if (!force && now - lastPaint < 150) return; // throttle: chunk events are far more frequent than the display needs
+    lastPaint = now;
+    var mbDone = (loadedBytes / (1024 * 1024)).toFixed(2);
+    var mbTotal = (PAK_TOTAL / (1024 * 1024)).toFixed(2);
+    var pct = Math.min(100, Math.round((loadedBytes / PAK_TOTAL) * 100));
+    loadingText.textContent = "LOADING... " + mbDone + " MB / " + mbTotal + " MB (" + pct + "%)";
+  }
+
+  // ---- asset fetching -------------------------------------------------------
+  // The Cache API is only an accelerator: inside Amythyst's sandboxed game
+  // frame (opaque origin) `caches` is undefined and every storage API throws,
+  // so each use is guarded and a failure just falls back to a plain fetch
+  // (the pinned jsDelivr URLs are HTTP-cached for a year anyway).
+  async function openCache() {
+    try {
+      if (typeof caches === "undefined") return null;
+      return await caches.open(CACHE_NAME);
+    } catch (e) { return null; }
+  }
+
+  async function readTracked(res) {
+    if (!res.body || !res.body.getReader) {
+      var buf = await res.arrayBuffer();
+      loadedBytes += buf.byteLength;
+      paintProgress(false);
+      return new Blob([buf]);
+    }
+    var reader = res.body.getReader();
+    var chunks = [];
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      chunks.push(step.value);
+      loadedBytes += step.value.length;
+      paintProgress(false);
+    }
+    paintProgress(true);
+    return new Blob(chunks);
+  }
+
+  async function getBlob(rel, track, cache) {
+    var abs = BASE + rel;
+    if (cache) {
+      try {
+        var hit = await cache.match(abs);
+        if (hit) {
+          var hitBlob = await hit.blob();
+          if (track) { loadedBytes += hitBlob.size; paintProgress(true); }
+          return hitBlob;
+        }
+      } catch (e) { /* fall through to network */ }
+    }
+    var res = await fetch(abs);
+    if (!res.ok) throw new Error("fetch " + rel + " -> HTTP " + res.status);
+    var blob = track ? await readTracked(res) : await res.blob();
+    if (cache) {
+      try { await cache.put(abs, new Response(blob)); } catch (e) { /* quota etc: not fatal */ }
+    }
+    return blob;
+  }
+
+  // ---- save bridge ----------------------------------------------------------
+  // The game writes userdata/users.dat, userN.dat and game saves inside its
+  // Emscripten FS. That FS normally persists via IDBFS on /saves, but IDBFS is
+  // unavailable in Amythyst's sandboxed frame, so saves are mirrored to the
+  // parent (launcher) over postMessage: the launcher stores them in its own
+  // IndexedDB and hands them back on the next launch. When this shell runs
+  // top-level (no parent) the bridge is inert and IDBFS carries saves alone.
+  var gameStarted = false;
+  var lastSentSig = "";
+  var inIframe = false;
+  try { inIframe = window.parent !== window; } catch (e) { inIframe = true; }
+
+  function b64encodeBytes(u8) {
+    var s = "";
+    var CH = 0x8000;
+    for (var i = 0; i < u8.length; i += CH) {
+      s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    }
+    return btoa(s);
+  }
+  function b64decodeBytes(b64) {
+    var bin = atob(b64);
+    var u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  var SKIP_DIRS = { "/dev": 1, "/proc": 1, "/sys": 1, "/tmp": 1 };
+  var SKIP_PATHS = { "/main.pak": 1, "/properties": 1 };
+  function collectSaveFiles() {
+    var out = {};
+    var total = 0;
+    function walk(dir, depth) {
+      if (depth > 6) return;
+      var entries;
+      try { entries = Module.FS.readdir(dir); } catch (e) { return; }
+      for (var i = 0; i < entries.length; i++) {
+        var name = entries[i];
+        if (name === "." || name === "..") continue;
+        var path = dir === "/" ? "/" + name : dir + "/" + name;
+        if (SKIP_PATHS[path]) continue;
+        var info;
+        try { info = Module.FS.lookupPath(path); } catch (e) { continue; }
+        var node = info.node;
+        if (Module.FS.isDir(node.mode)) {
+          if (!SKIP_DIRS[path]) walk(path, depth + 1);
+        } else if (Module.FS.isFile(node.mode)) {
+          var size = node.contents ? node.contents.length : (node.size || 0);
+          if (!size || size > 4 * 1024 * 1024) continue;
+          if (total + size > 8 * 1024 * 1024) continue;
+          var data;
+          try { data = Module.FS.readFile(path); } catch (e) { continue; }
+          if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
+          total += data.length;
+          out[path] = b64encodeBytes(data);
+        }
+      }
+    }
+    try { walk("/", 0); } catch (e) { /* FS not ready */ }
+    return out;
+  }
+
+  function sendSaves(force) {
+    if (!inIframe || !gameStarted) return;
+    var files = collectSaveFiles();
+    var keys = Object.keys(files).sort();
+    if (!keys.length) { lastSentSig = ""; return; }
+    var sig = keys.map(function (k) { return k + ":" + files[k].length; }).join("|");
+    if (!force && sig === lastSentSig) return;
+    lastSentSig = sig;
+    try {
+      parent.postMessage({ type: "amy-game-save-put", game: SAVE_GAME_ID, files: files, force: !!force }, "*");
+    } catch (e) {}
+  }
+  // Launcher (and tests) can force a flush before navigating away.
+  window.__pvzSaveNow = function () { sendSaves(true); };
+
+  window.addEventListener("message", function (e) {
+    if (e.data && e.data.type === "amy-save") sendSaves(true);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) sendSaves(true);
+  });
+
+  function requestRestoredSaves() {
+    return new Promise(function (resolve) {
+      if (!inIframe) { resolve(null); return; }
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        window.removeEventListener("message", onMsg);
+        resolve(null);
+      }, 2000);
+      function onMsg(e) {
+        var d = e.data;
+        if (!d || d.type !== "amy-game-save-set") return;
+        if (d.game && d.game !== SAVE_GAME_ID) return;
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMsg);
+        resolve(d.files || {});
+      }
+      window.addEventListener("message", onMsg);
+      try {
+        parent.postMessage({ type: "amy-game-save-get", game: SAVE_GAME_ID, id: "pvz" + Date.now() }, "*");
+      } catch (e) {
+        clearTimeout(timer);
+        window.removeEventListener("message", onMsg);
+        resolve(null);
+      }
+    });
+  }
+
+  function mkdirParents(path) {
+    var parts = path.split("/");
+    var dir = "";
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!parts[i]) continue;
+      dir += "/" + parts[i];
+      try { Module.FS.mkdir(dir); } catch (e) {}
+    }
+  }
+
+  function restoreSaveFiles(files) {
+    if (!files) return 0;
+    var count = 0;
+    var paths = Object.keys(files);
+    for (var i = 0; i < paths.length; i++) {
+      var path = paths[i];
+      if (typeof files[path] !== "string" || path.indexOf("..") >= 0) continue;
+      if (SKIP_PATHS[path]) continue;
+      try {
+        mkdirParents(path);
+        Module.FS.writeFile(path, b64decodeBytes(files[path]));
+        count++;
+      } catch (e) { console.warn("pvz: could not restore", path, e); }
+    }
+    return count;
+  }
+
+  // IDBFS sync with a hard timeout: in a sandboxed frame IDB is denied and a
+  // naive syncfs await can stall the boot; failures must never block the game.
+  function idbfsSync(populate) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        resolve(false);
+      }, 2500);
+      try {
+        Module.FS.syncfs(populate, function (err) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(!err);
+        });
+      } catch (e) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(false);
+      }
+    });
+  }
+
+  function withTimeout(promise, ms, label) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, rej) {
+        setTimeout(function () { rej(new Error(label + " timed out")); }, ms);
+      }),
+    ]);
+  }
+
+  (async function () {
+    var idbfsOk = false;
+    try {
+      var cache = await openCache();
+
+      // Everything downloads in parallel: the .pak parts, the property files,
+      // the Emscripten glue (which starts the .wasm fetch/compile), and the
+      // save request to the parent. The original shell serialized all of
+      // these behind the 43 MB .pak download.
+      var pakPromise = Promise.all([
+        getBlob("main.pak.part1", true, cache),
+        getBlob("main.pak.part2", true, cache),
+        getBlob("main.pak.part3", true, cache),
+      ]).then(function (blobs) { return new Blob(blobs); });
+      var propsPromise = Promise.all(PROP_FILES.map(function (rel) {
+        return getBlob(rel, false, cache).then(function (b) { return [rel, b.arrayBuffer()]; });
+      }));
+      var ns = document.createElement("script");
+      ns.src = "pvz.js";
+      document.body.appendChild(ns);
+      var restoredPromise = requestRestoredSaves();
+
+      var results = await Promise.all([
+        withTimeout(moduleReadyPromise, 90000, "pvz.js"),
+        pakPromise,
+        propsPromise,
+        restoredPromise,
+      ]);
+      var pakBlob = results[1];
+      var props = results[2];
+      var restored = results[3];
+
+      paintProgress(true);
+      loadingText.textContent = "LOADING... STARTING";
+
+      Module.FS.writeFile("/main.pak", new Uint8Array(await pakBlob.arrayBuffer()));
+      for (var i = 0; i < props.length; i++) {
+        var rel = props[i][0];
+        var buf = await props[i][1];
+        mkdirParents("/" + rel);
+        Module.FS.writeFile("/" + rel, new Uint8Array(buf));
+      }
+
+      // Optional IDBFS persistence for /saves (works top-level; denied in the
+      // sandboxed launcher frame, where the save bridge above carries saves).
+      // Done before the bridge restore so restored /saves files land on top
+      // of the mounted FS instead of underneath it.
+      try {
+        try { Module.FS.mkdir("/saves"); } catch (e) {}
+        Module.FS.mount(Module.FS.filesystems.IDBFS, {}, "/saves");
+        idbfsOk = await idbfsSync(true);
+      } catch (e) { idbfsOk = false; }
+
+      restoreSaveFiles(restored);
+
+      var c = document.getElementById("canvas");
+      var resize = function () {
+        var s = Math.min(innerWidth / 800, innerHeight / 600);
+        c.style.width = s * 800 + "px";
+        c.style.height = s * 600 + "px";
+      };
+      resize();
+      addEventListener("resize", resize);
+      addEventListener("fullscreenchange", resize);
+
+      document.body.style = "margin:0; background:#000; display:flex; justify-content:center; align-items:center; height:100vh; overflow:hidden";
+
+      Module.callMain([]);
+      loadingText.remove();
+      gameStarted = true;
+
+      var syncAll = function (force) { sendSaves(force); if (idbfsOk) idbfsSync(false); };
+      setInterval(function () { syncAll(false); }, 5000);
+      document.addEventListener("visibilitychange", function () { if (document.hidden) syncAll(true); });
+      addEventListener("pagehide", function () { syncAll(true); });
+    } catch (err) {
+      console.error("pvz load failed", err);
+      loadingText.textContent = "LOAD FAILED - CHECK CONNECTION AND REOPEN";
+    }
+  })();
+})();
+</script>
+
+</body>
+</html>
