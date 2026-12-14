@@ -26,10 +26,10 @@
 	};
 })();
 </script>
-<!-- Assets live in this repo under the pinned v1.0.161 tag so jsDelivr serves
+<!-- Assets live in this repo under the pinned v1.0.162 tag so jsDelivr serves
      them as immutable (1-year cache). All relative URLs below resolve here,
      which also works when the launcher injects this shell via srcdoc. -->
-<base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.161/plants-vs-zombies/" />
+<base href="https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.162/plants-vs-zombies/" />
 <style>
 #loading-text {
   font-weight: bold;
@@ -89,9 +89,13 @@
 <script>
 (function () {
   "use strict";
-  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.161/plants-vs-zombies/";
-  var CACHE_NAME = "pvz-v1.0.161";
-  var SAVE_GAME_ID = "plants-vs-zombies";
+  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@v1.0.162/plants-vs-zombies/";
+  var CACHE_NAME = "pvz-v1.0.162";
+  // Must match the launcher's GAME_ASSETS key exactly ("Plants vs. Zombies"):
+  // v1.0.161 used the slug "plants-vs-zombies", which made the launcher drop
+  // exit flushes and made this shell discard the launcher's restore replies,
+  // so progress never appeared to save. The slug is still accepted below.
+  var SAVE_GAME_ID = "Plants vs. Zombies";
   var PAK_SIZES = [20866662, 20866662, 3697784];
   var PAK_TOTAL = PAK_SIZES[0] + PAK_SIZES[1] + PAK_SIZES[2];
   var PROP_FILES = [
@@ -255,17 +259,19 @@
   function requestRestoredSaves() {
     return new Promise(function (resolve) {
       if (!inIframe) { resolve(null); return; }
+      var rid = "pvz" + Date.now() + Math.floor(Math.random() * 1e6);
       var done = false;
       var timer = setTimeout(function () {
         if (done) return;
         done = true;
         window.removeEventListener("message", onMsg);
         resolve(null);
-      }, 2000);
+      }, 5000);
       function onMsg(e) {
         var d = e.data;
         if (!d || d.type !== "amy-game-save-set") return;
-        if (d.game && d.game !== SAVE_GAME_ID) return;
+        if (d.id && d.id !== rid) return;
+        if (d.game && d.game !== SAVE_GAME_ID && d.game !== "plants-vs-zombies") return;
         if (done) return;
         done = true;
         clearTimeout(timer);
@@ -274,7 +280,7 @@
       }
       window.addEventListener("message", onMsg);
       try {
-        parent.postMessage({ type: "amy-game-save-get", game: SAVE_GAME_ID, id: "pvz" + Date.now() }, "*");
+        parent.postMessage({ type: "amy-game-save-get", game: SAVE_GAME_ID, id: rid }, "*");
       } catch (e) {
         clearTimeout(timer);
         window.removeEventListener("message", onMsg);
