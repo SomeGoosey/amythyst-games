@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Eaglercraft 26.2</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:monospace}
+  body{display:flex;align-items:center;justify-content:center}
+  #eag-load{font-size:16px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div id="eag-load">Loading Eaglercraft 26.2...</div>
+<script>
+(function () {
+  var BASE = "https://cdn.jsdelivr.net/gh/SomeGoosey/amythyst-games@172059c3967ce9fb562c6a8643e658fdbe800819/eaglercraft-26.2/";
+  var COUNT = 4;
+  function setStatus(t) {
+    var el = document.getElementById("eag-load");
+    if (el) el.textContent = t;
+  }
+  async function main() {
+    var parts = [];
+    var total = 0;
+    for (var i = 0; i < COUNT; i++) {
+      var name = "chunk" + String(i).padStart(2, "0");
+      var res = await fetch(BASE + name);
+      if (!res.ok) throw new Error("chunk " + name + " HTTP " + res.status);
+      var buf = new Uint8Array(await res.arrayBuffer());
+      parts.push(buf);
+      total += buf.length;
+      setStatus("Loading Eaglercraft 26.2... " + Math.round(total / 1048576) + " MB");
+    }
+    var all = new Uint8Array(total);
+    var off = 0;
+    for (var j = 0; j < parts.length; j++) { all.set(parts[j], off); off += parts[j].length; }
+    var html = new TextDecoder("utf-8").decode(all);
+    document.open();
+    document.write(html);
+    document.close();
+  }
+  main().catch(function (e) {
+    setStatus("Failed to load Eaglercraft 26.2: " + (e && e.message ? e.message : e));
+  });
+})();
+</script>
+</body>
+</html>
