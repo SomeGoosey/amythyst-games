@@ -326,7 +326,7 @@ https://discord.gg/gn-math
       );
     </script>
     <base
-      href="https://cdn.jsdelivr.net/gh/SomeGoosey/stardew-wasm@v1.0.178/"
+      href="https://cdn.jsdelivr.net/gh/SomeGoosey/stardew-wasm@v1.0.182/"
     />
     <style>
       *,
@@ -399,7 +399,7 @@ https://discord.gg/gn-math
         </button>
         <button id="btn-with-music">
           Play with music
-          <span class="hint">(~250 MB)</span>
+          <span class="hint">(~125 MB)</span>
         </button>
       </div>
     </div>
@@ -596,7 +596,7 @@ https://discord.gg/gn-math
             return tar;
           }
         }
-        const audioCached = await storageHas("ContentAudio.v2.tar");
+        const audioCached = await storageHas("ContentAudio.v3.tar");
         const wantMusic =
           audioCached ||
           (await new Promise((resolve) => {
@@ -613,7 +613,7 @@ https://discord.gg/gn-math
         musicChoice.style.display = "none";
         const contentP = getTar("Content.tar", "game content", "Content.tar");
         const audioP = wantMusic
-          ? getTar("ContentAudio.v2.tar", "music", "ContentAudio.v2.tar")
+          ? getTar("ContentAudio.v3.tar", "music", "ContentAudio.v3.tar")
           : Promise.resolve(null);
         const runtimeP = (async () => {
           const { dotnet } = await import(BASE + "_framework/dotnet.js");
